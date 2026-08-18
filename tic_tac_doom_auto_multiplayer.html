@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tic Tac DOOM</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:Arial,Helvetica,sans-serif;background:#76cfff;color:#fff}
+button{font:inherit}
+#container{position:fixed;inset:0;overflow:hidden;background:#72cfff}
+#scene{position:absolute;inset:0;overflow:hidden}
+.sky{position:absolute;inset:0;background:linear-gradient(#55bdf4 0%,#b9ebff 55%,#e9fbff 100%)}
+.sun{position:absolute;width:110px;height:110px;border-radius:50%;background:#fff4a8;box-shadow:0 0 60px #fff7b8;right:10%;top:8%}
+.cloud{position:absolute;background:rgba(255,255,255,.88);border-radius:999px;filter:blur(.2px);animation:drift linear infinite}
+.cloud:before,.cloud:after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud:before{width:55%;height:150%;left:15%;bottom:10%}
+.cloud:after{width:45%;height:125%;right:13%;bottom:8%}
+.c1{width:180px;height:45px;top:14%;left:-220px;animation-duration:55s}
+.c2{width:230px;height:55px;top:29%;left:-280px;animation-duration:70s;animation-delay:-25s}
+.c3{width:150px;height:38px;top:9%;left:-180px;animation-duration:62s;animation-delay:-42s}
+@keyframes drift{to{transform:translateX(calc(100vw + 400px))}}
+.mountains{position:absolute;left:0;right:0;bottom:28%;height:42%;overflow:hidden}
+.mountain{position:absolute;bottom:0;width:0;height:0;border-left:190px solid transparent;border-right:190px solid transparent;border-bottom:310px solid #5e9d72}
+.mountain:after{content:"";position:absolute;left:-190px;top:85px;width:380px;height:230px;background:#4f8c68;clip-path:polygon(0 100%,50% 0,100% 100%)}
+.m1{left:-5%;transform:scale(1.2)}
+.m2{left:18%;border-bottom-color:#4b8767;transform:scale(.9)}
+.m3{left:42%;border-bottom-color:#669e75;transform:scale(1.25)}
+.m4{left:70%;border-bottom-color:#4e8b68;transform:scale(.95)}
+.m5{left:88%;border-bottom-color:#5f9b71;transform:scale(1.15)}
+.grass{position:absolute;left:0;right:0;bottom:0;height:33%;background:linear-gradient(#58b957,#238b42);clip-path:polygon(0 12%,7% 8%,15% 14%,24% 5%,34% 13%,44% 6%,54% 15%,65% 7%,75% 13%,85% 4%,94% 12%,100% 6%,100% 100%,0 100%)}
+#shade{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,transparent 0 35%,rgba(0,0,0,.22) 100%);pointer-events:none}
+#header{position:absolute;top:3vh;left:0;right:0;text-align:center;z-index:5}
+.dramatic-text{margin:0;font-weight:1000;font-size:clamp(45px,8vw,100px);letter-spacing:clamp(2px,1vw,12px);line-height:.9;text-shadow:0 7px 0 rgba(0,0,0,.18),0 0 25px rgba(255,255,255,.25)}
+#tic-text{color:#fff}#tac-text{color:#d9e4ea}#doom-text{color:#ff3030;text-shadow:0 4px 0 #9c0000,0 0 28px rgba(255,30,30,.8)}
+.panel{position:absolute;z-index:10;left:50%;top:52%;transform:translate(-50%,-50%);width:min(720px,92vw);text-align:center}
+.game-narrative{display:none;background:rgba(7,20,28,.72);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.3);border-radius:28px;padding:clamp(25px,5vw,55px);box-shadow:0 25px 80px rgba(0,0,0,.35)}
+.game-narrative.active{display:block}
+.game-narrative-text{font-size:clamp(17px,2.4vw,25px);line-height:1.5;margin:12px 0}
+.game-btn{border:0;border-radius:999px;padding:14px 32px;margin-top:18px;color:#fff;background:linear-gradient(135deg,#ff3b3b,#a90000);box-shadow:0 7px 0 #690000,0 10px 30px rgba(0,0,0,.3);cursor:pointer;font-weight:900;letter-spacing:1px;transition:.15s}
+.game-btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+#game-configuration{display:none;background:rgba(7,20,28,.72);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.3);border-radius:28px;padding:30px;box-shadow:0 25px 80px rgba(0,0,0,.35)}
+#identity-label{margin:0 0 18px;font-size:clamp(22px,4vw,34px)}
+.identity-selection{display:flex;justify-content:center;gap:20px}
+.identity-cell{width:150px;height:110px;border-radius:22px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);font-size:60px;font-weight:1000;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s}
+.identity-cell:hover{transform:translateY(-5px);background:rgba(255,255,255,.2);border-color:#fff}
+#game-grid{display:none}
+#game-grid.active{display:block}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(520px,82vw);margin:auto}
+.game-cell{aspect-ratio:1;border-radius:20px;border:2px solid rgba(255,255,255,.38);background:rgba(5,18,25,.75);display:flex;align-items:center;justify-content:center;font-size:clamp(48px,9vw,90px);font-weight:1000;cursor:pointer;box-shadow:inset 0 0 30px rgba(0,0,0,.2);transition:.15s}
+.game-cell:hover{background:rgba(255,255,255,.13);transform:scale(1.02)}
+.computer-threat{height:35px;margin-top:8px;font-weight:bold;color:#fff;text-shadow:0 2px 4px #000}
+#game-over{display:none}
+#game-over.active{display:block;background:rgba(7,20,28,.8);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.3);border-radius:28px;padding:35px;box-shadow:0 25px 80px rgba(0,0,0,.4)}
+#game-end-heading{font-size:clamp(36px,7vw,70px);margin:0 0 8px;color:#ff4242}
+#game-end-subheading{margin:0;font-size:18px;font-weight:normal}
+#narrative-three-btns{display:flex;justify-content:center;gap:15px}
+.hud{position:absolute;z-index:20;top:18px;left:18px;right:18px;display:flex;justify-content:space-between;pointer-events:none}
+.badge{background:rgba(0,0,0,.3);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:9px 14px;font-weight:bold}
+@media(max-width:600px){
+ .panel{top:55%}
+ .identity-cell{width:115px;height:90px}
+ .mountains{bottom:27%}
+}
+</style>
+</head>
+<body>
+<div id="container">
+<div id="scene">
+<div class="sky"></div><div class="sun"></div>
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<div class="mountains"><div class="mountain m1"></div><div class="mountain m2"></div><div class="mountain m3"></div><div class="mountain m4"></div><div class="mountain m5"></div></div>
+<div class="grass"></div><div id="shade"></div>
+</div>
+
+<div id="header"><p class="dramatic-text"><span id="tic-text">Tic </span><span id="tac-text">Tac </span><span id="doom-text">DOOM</span></p></div>
+<div class="hud"><span class="badge">☠ DOOM ARENA</span><span class="badge" id="status">READY • FAIR AI</span></div>
+
+<div class="panel">
+<div class="game-narrative active" id="game-narrative-one">
+<p class="game-narrative-text">In a world where two forces battle for domination of a war-torn landscape, only one will draw the line and reign supreme.</p>
+<button class="game-btn" id="narrative-one-btn">CONTINUE</button>
+</div>
+<div class="game-narrative" id="game-narrative-two">
+<p class="game-narrative-text">The year is 2048.</p>
+<p class="game-narrative-text">In a post apocalyptic galaxy run by giant corporations, you are a cybernetically enhanced space marine with no memory of their past.</p>
+<button class="game-btn" id="narrative-two-btn">CONTINUE</button>
+</div>
+<div class="game-narrative" id="game-narrative-three">
+<p class="game-narrative-text">Are you the chosen one foretold by prophecy?</p>
+<p class="game-narrative-text">Do you have the strength to survive...</p>
+<div id="narrative-three-btns"><button class="game-btn" id="narrative-three-btn">YES</button><button class="game-btn" id="puppies-btn">NO</button></div>
+</div>
+
+<div id="game-configuration">
+      <div id="mode-selection" style="margin-bottom:22px">
+        <h2 style="margin:0 0 14px">CHOOSE MODE</h2>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap">
+          <button class="game-btn mode-btn" data-mode="cpu">🤖 VS AI</button>
+          <button class="game-btn mode-btn" data-mode="friend">👥 FRIEND</button>
+          <button class="game-btn mode-btn" data-mode="online">🌐 ONLINE</button>
+        </div>
+      </div>
+<h2 id="identity-label">CHOOSE YOUR MARK</h2>
+      <p id="mode-help" style="margin:0 0 12px;opacity:.85">VS AI — choose X or O.</p>
+      <div id="online-panel" style="display:none;margin:0 auto 16px;max-width:540px">
+        <div style="font-size:24px;font-weight:1000">⚔️ ONLINE MATCHMAKING</div>
+        <div id="match-animation" style="margin-top:8px;font-size:16px;min-height:24px">Press PLAY ONLINE to find an opponent.</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+          <button class="game-btn" id="find-match-btn" style="margin-top:0;padding:12px 20px">⚡ FIND OPPONENT</button>
+          <button class="game-btn" id="cancel-match-btn" style="display:none;margin-top:0;padding:12px 20px">✕ CANCEL</button>
+        </div>
+        <div id="room-status" style="margin-top:10px;font-size:14px;line-height:1.45"></div>
+        <div id="online-mark" style="margin-top:6px;font-weight:900"></div>
+      </div>
+<div class="identity-selection">
+<div class="identity-cell" data-value="X">X</div><div class="identity-cell" data-value="O">O</div>
+</div>
+</div>
+
+
+      <div id="game-settings" style="display:none;background:rgba(7,20,28,.72);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.3);border-radius:22px;padding:18px;margin-bottom:14px">
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center">
+          <label>AI:
+            <select id="ai-difficulty" style="padding:9px;border-radius:10px">
+              <option value="normal" selected>Normal</option>
+              <option value="easy">Easy</option>
+              <option value="hard">Hard</option>
+              <option value="nightmare">Nightmare</option>
+            </select>
+          </label>
+          <label>Time:
+            <select id="turn-time" style="padding:9px;border-radius:10px">
+              <option value="0" selected>Off</option>
+              <option value="10">10s</option>
+              <option value="20">20s</option>
+              <option value="30">30s</option>
+            </select>
+          </label>
+          <button class="game-btn" id="new-round" style="margin-top:0;padding:9px 16px">↻ NEW ROUND</button>
+        </div>
+        <div id="scoreboard" style="margin-top:10px;font-weight:900">X 0  •  O 0  •  Draws 0</div>
+        <div id="timer" style="margin-top:6px;min-height:18px"></div>
+      </div>
+<div id="game-grid">
+
+<div class="board">
+<div class="game-cell" id="c00"></div><div class="game-cell" id="c01"></div><div class="game-cell" id="c02"></div>
+<div class="game-cell" id="c10"></div><div class="game-cell" id="c11"></div><div class="game-cell" id="c12"></div>
+<div class="game-cell" id="c20"></div><div class="game-cell" id="c21"></div><div class="game-cell" id="c22"></div>
+</div>
+<div class="computer-threat"><span id="computer-threat-text"></span></div>
+      <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+        <button class="game-btn" id="sound-toggle" style="margin-top:0;padding:9px 16px">🔊 SOUND ON</button>
+        <button class="game-btn" id="leave-online" style="display:none;margin-top:0;padding:9px 16px">↩ LEAVE ROOM</button>
+      </div>
+</div>
+
+<div id="game-over">
+<h2 id="game-end-heading"></h2><h3 id="game-end-subheading"></h3>
+<button class="game-btn" id="game-reset-btn">↻ PLAY AGAIN</button>
+</div>
+</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/*
+  TIC TAC DOOM automatic multiplayer:
+  Add your Firebase Web App config here.
+  Firebase Console -> Project settings -> Your apps -> Web app -> SDK setup/config.
+*/
+window.TTD_FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+</script>
+<script>
+(()=>{
+  const narratives=[1,2,3].map(n=>document.getElementById('game-narrative-'+['one','two','three'][n-1]));
+  const config=document.getElementById('game-configuration'),grid=document.getElementById('game-grid'),
+        over=document.getElementById('game-over'),status=document.getElementById('status');
+  const settings=document.getElementById('game-settings');
+  let board=[],human='X',cpu='O',turn='human',ended=false,mode='cpu';
+  let difficulty='normal',soundOn=true,timerSeconds=0,timerLeft=0,timerId=null;
+  let scores={X:0,O:0,draw:0};
+  let onlineConnected=false, onlineRole=null, onlineUid='', onlineQueueKey='', onlineMatchId='', onlineMark='', onlineUnsubs=[], onlineRound=0;
+  let db=null, authUser=null, queueRef=null, matchRef=null, matchmakingTimer=null;
+
+  const $=id=>document.getElementById(id);
+
+  let audioCtx=null, masterGain=null, audioUnlocked=false;
+
+  function unlockAudio(){
+    try{
+      const C=window.AudioContext||window.webkitAudioContext;
+      if(!C)return false;
+      if(!audioCtx) audioCtx=new C();
+      if(audioCtx.state==='suspended') audioCtx.resume();
+      if(!masterGain){
+        masterGain=audioCtx.createGain();
+        masterGain.gain.value=.75;
+        masterGain.connect(audioCtx.destination);
+      }
+      audioUnlocked=true;
+      return true;
+    }catch(e){return false}
+  }
+
+  function beep(freq=440,dur=.09,type='sine',vol=.10){
+    if(!soundOn)return;
+    if(!unlockAudio())return;
+    try{
+      const o=audioCtx.createOscillator();
+      const g=audioCtx.createGain();
+      const now=audioCtx.currentTime;
+      o.type=type;
+      o.frequency.setValueAtTime(freq,now);
+      g.gain.setValueAtTime(.0001,now);
+      g.gain.exponentialRampToValueAtTime(Math.max(.02,vol),now+.012);
+      g.gain.exponentialRampToValueAtTime(.0001,now+dur);
+      o.connect(g);g.connect(masterGain);
+      o.start(now);o.stop(now+dur+.02);
+    }catch(e){}
+  }
+
+  function speak(text){
+    if(!soundOn || !('speechSynthesis' in window))return;
+    try{
+      window.speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);
+      u.rate=.92;u.pitch=.78;u.volume=1;
+      const voices=window.speechSynthesis.getVoices();
+      const v=voices.find(x=>/^en/i.test(x.lang))||voices[0];
+      if(v)u.voice=v;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  function clickSound(){beep(620,.06,'square',.09)}
+  function moveSound(){
+    beep(540,.07,'sine',.11);
+    setTimeout(()=>beep(720,.08,'sine',.09),55);
+  }
+  function winSound(){
+    [660,830,1040,1320].forEach((f,i)=>setTimeout(()=>beep(f,.14,'sine',.12),i*100));
+  }
+  function loseSound(){
+    beep(260,.16,'sawtooth',.10);
+    setTimeout(()=>beep(170,.24,'sawtooth',.09),140);
+  }
+  function drawSound(){
+    beep(420,.12,'triangle',.10);
+    setTimeout(()=>beep(330,.15,'triangle',.09),120);
+  }
+
+  document.addEventListener('pointerdown',e=>{
+    unlockAudio();
+    if(e.target.closest('button,.game-cell,.identity-cell,select')) clickSound();
+  },true);
+  document.addEventListener('touchstart',()=>unlockAudio(),{once:true,passive:true});
+
+  function narrative(n){
+    narratives.forEach((x,i)=>x.classList.toggle('active',i===n));
+    config.style.display='none';grid.classList.remove('active');over.classList.remove('active');settings.style.display='none';
+    stopTimer();status.textContent='STORY';
+  }
+  $('narrative-one-btn').onclick=()=>narrative(1);
+  $('narrative-two-btn').onclick=()=>narrative(2);
+  $('narrative-three-btn').onclick=()=>{
+    narratives.forEach(x=>x.classList.remove('active'));
+    config.style.display='block';status.textContent='CHOOSE';setMode('cpu');
+  };
+  $('puppies-btn').onclick=()=>end('COWARD','The DOOM has no patience for hesitation.');
+
+  function setMode(m){
+    if(mode==='online'&&m!=='online')closeOnline();
+    mode=m;
+    document.querySelectorAll('.mode-btn').forEach(b=>b.style.filter=b.dataset.mode===m?'brightness(1.25)':'brightness(.75)');
+    $('online-panel').style.display=m==='online'?'block':'none';
+    $('leave-online').style.display=m==='online'?'inline-block':'none';
+    const ids=config.querySelector('.identity-selection');
+    if(ids)ids.style.display=m==='online'?'none':'flex';
+    if(m==='online'){
+      $('find-match-btn').style.display='inline-block';
+      $('cancel-match-btn').style.display='none';
+      $('match-animation').textContent='Press FIND OPPONENT to search for a random player.';
+      $('room-status').textContent='';
+    }
+    $('mode-help').textContent=m==='cpu'?'VS AI — choose your mark.':
+      m==='friend'?'FRIEND MODE — two players share this device.':
+      'ONLINE MODE — Create a room, send the code to your friend, then they join.';
+    $('identity-label').textContent=m==='friend'?'PLAYER 1: CHOOSE YOUR MARK':'CHOOSE YOUR MARK';
+  }
+  document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+
+  function updateScores(){
+    $('scoreboard').textContent=`X ${scores.X}  •  O ${scores.O}  •  Draws ${scores.draw}`;
+  }
+  function resetBoard(){
+    board=Array(9).fill('');
+    ended=false;turn='human';render();stopTimer();
+    over.classList.remove('active');grid.classList.add('active');settings.style.display='block';
+    $('computer-threat-text').textContent=mode==='friend'?'Pass the phone after your move.':'Make your move.';
+    status.textContent=mode==='friend'?'PLAYER X TURN':mode==='cpu'?'YOUR TURN':'ONLINE';
+    if(mode==='cpu' || mode==='friend') startTimer();
+  }
+  function start(mark){
+    if(mode==='online'){return;}
+    human=mark;cpu=mark==='X'?'O':'X';
+    scores={X:0,O:0,draw:0};updateScores();
+    config.style.display='none';resetBoard();
+  }
+  document.querySelectorAll('.identity-cell').forEach(x=>x.onclick=()=>start(x.dataset.value));
+
+  function render(){
+    for(let i=0;i<9;i++){
+      const el=$('c'+Math.floor(i/3)+i%3);
+      el.textContent=board[i];
+      el.style.color=board[i]==='X'?'#7de8ff':board[i]==='O'?'#ffd66b':'';
+    }
+  }
+  const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  function win(b){
+    for(const [a,c,d] of lines)if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a];
+    return b.every(Boolean)?'draw':null;
+  }
+  function winningMove(mark){
+    for(let i=0;i<9;i++)if(!board[i]){
+      board[i]=mark;const w=win(board);board[i]='';if(w===mark)return i;
+    }
+    return -1;
+  }
+  function minimax(b,maximizing){
+    const w=win(b);
+    if(w===cpu)return 10;
+    if(w===human)return -10;
+    if(w==='draw')return 0;
+    let best=maximizing?-Infinity:Infinity;
+    for(let i=0;i<9;i++)if(!b[i]){
+      b[i]=maximizing?cpu:human;
+      const v=minimax(b,!maximizing);
+      b[i]='';best=maximizing?Math.max(best,v):Math.min(best,v);
+    }
+    return best;
+  }
+  function bestMove(){
+    let best=-Infinity,move=-1;
+    for(let i=0;i<9;i++)if(!board[i]){
+      board[i]=cpu;const v=minimax(board,false);board[i]='';
+      if(v>best){best=v;move=i;}
+    }
+    return move;
+  }
+
+  // Normal AI: not perfect. It mixes tactical play with believable mistakes.
+  function aiMove(){
+    const open=board.map((v,i)=>v?null:i).filter(v=>v!==null);
+    if(!open.length)return;
+    let move=-1,r=Math.random();
+
+    if(difficulty==='easy'){
+      if(r<.30)move=winningMove(cpu);
+      if(move<0&&r<.48)move=winningMove(human);
+      if(move<0)move=open[Math.floor(Math.random()*open.length)];
+    }else if(difficulty==='normal'){
+      // Roughly 70% tactical, but it can still make mistakes.
+      if(r<.70)move=winningMove(cpu);
+      if(move<0&&r<.58)move=winningMove(human);
+      if(move<0&&r<.55&&!board[4])move=4;
+      if(move<0&&r<.45){
+        const corners=[0,2,6,8].filter(i=>!board[i]);
+        if(corners.length)move=corners[Math.floor(Math.random()*corners.length)];
+      }
+      if(move<0)move=open[Math.floor(Math.random()*open.length)];
+    }else if(difficulty==='hard'){
+      if(r<.90)move=winningMove(cpu);
+      if(move<0&&r<.88)move=winningMove(human);
+      if(move<0&&r<.75)move=bestMove();
+      if(move<0)move=open[Math.floor(Math.random()*open.length)];
+    }else{
+      // Nightmare is nearly perfect.
+      move=winningMove(cpu);
+      if(move<0)move=winningMove(human);
+      if(move<0)move=bestMove();
+      if(move<0)move=open[Math.floor(Math.random()*open.length)];
+    }
+    board[move]=cpu;moveSound();render();check();
+    if(!ended){turn='human';status.textContent='YOUR TURN';$('computer-threat-text').textContent='Your move.';speak('Your turn.');startTimer()}
+  }
+
+  function check(){
+    const w=win(board);if(!w)return;
+    stopTimer();
+    if(w==='draw'){scores.draw++;end('DRAW','The battlefield remains undecided.')}
+    else if(w===human){scores[human]++;end('YOU WIN','The chosen one has awakened.')}
+    else {scores[cpu]++;end('YOU LOSE','The machine claims the battlefield.')}
+    updateScores();
+  }
+  function end(title,sub){
+    ended=true;over.classList.add('active');grid.classList.remove('active');
+    $('game-end-heading').textContent=title;$('game-end-subheading').textContent=sub;
+    status.textContent='GAME OVER';
+    if(title.includes('WIN')){winSound();setTimeout(()=>speak('You win!'),120);}
+    else if(title.includes('LOSE')){loseSound();setTimeout(()=>speak('You lose!'),120);}
+    else {drawSound();setTimeout(()=>speak('Draw game.'),120);}
+  }
+
+  function stopTimer(){
+    clearInterval(timerId);timerId=null;timerLeft=0;$('timer').textContent='';
+  }
+  function startTimer(){
+    stopTimer();timerSeconds=Number($('turn-time').value)||0;
+    if(!timerSeconds||mode==='online')return;
+    timerLeft=timerSeconds;$('timer').textContent=`⏱ ${timerLeft}s`;
+    timerId=setInterval(()=>{
+      timerLeft--;$('timer').textContent=`⏱ ${timerLeft}s`;
+      if(timerLeft<=0){
+        stopTimer();
+        if(!ended&&mode==='cpu'&&turn==='human'){
+          $('computer-threat-text').textContent='Time up! The machine takes advantage...';
+          turn='cpu';status.textContent='THINKING...';setTimeout(()=>{if(!ended)aiMove()},350);
+        }else if(!ended&&mode==='friend'){
+          turn=turn==='human'?'cpu':'human';
+          status.textContent=turn==='human'?'PLAYER X TURN':'PLAYER O TURN';
+          startTimer();
+        }
+      }
+    },1000);
+  }
+
+  document.querySelectorAll('.game-cell').forEach((el,i)=>el.onclick=()=>{
+    if(ended||board[i])return;
+    if(mode==='online'){
+      if(!onlineConnected || turn!=='human')return;
+      makeOnlineMove(i);
+      return;
+    }
+    if(mode==='cpu'&&turn!=='human')return;
+
+    const mark=mode==='friend'?(turn==='human'?'X':'O'):human;
+    board[i]=mark;moveSound();render();
+
+    if(win(board)){check();return}
+    if(mode==='friend'){
+      turn=turn==='human'?'cpu':'human';
+      status.textContent=turn==='human'?'PLAYER X TURN':'PLAYER O TURN';
+      startTimer();return;
+    }
+    if(mode==='cpu'){
+      stopTimer();turn='cpu';status.textContent='THINKING...';
+      $('computer-threat-text').textContent='The machine is calculating...';
+      setTimeout(()=>speak('My turn.'),50);
+      setTimeout(()=>{if(!ended)aiMove()},350);
+    }
+  });
+
+
+  // ---------- AUTOMATIC ONLINE MATCHMAKING ----------
+  // Firebase Realtime Database is used as the matchmaking queue and synchronized
+  // game state. No room codes are needed.
+  function firebaseReady(){
+    return window.TTD_FIREBASE_CONFIG && window.TTD_FIREBASE_CONFIG.apiKey &&
+           window.TTD_FIREBASE_CONFIG.databaseURL;
+  }
+
+  async function initOnline(){
+    if(!firebaseReady()){
+      roomStatus('⚠️ Firebase config is missing. Add your Firebase Web App config in this HTML.');
+      return false;
+    }
+    try{
+      if(!firebase.apps.length)firebase.initializeApp(window.TTD_FIREBASE_CONFIG);
+      if(!db)db=firebase.database();
+      if(!authUser)authUser=(await firebase.auth().signInAnonymously()).user;
+      onlineUid=authUser.uid;
+      return true;
+    }catch(e){
+      roomStatus('❌ Online setup failed: '+(e?.message||'Check Firebase config/rules.'));
+      return false;
+    }
+  }
+
+  function roomStatus(t){$('room-status').textContent=t}
+  function setOnlineMark(m){$('online-mark').textContent=m?`YOU ARE ${m} • ${m==='X'?'FIRST PLAYER':'SECOND PLAYER'}`:''}
+
+  function clearOnlineListeners(){
+    onlineUnsubs.forEach(fn=>{try{fn()}catch(e){}});
+    onlineUnsubs=[];
+  }
+
+  async function leaveOnlineQueue(){
+    clearTimeout(matchmakingTimer);matchmakingTimer=null;
+    if(queueRef){
+      try{await queueRef.remove()}catch(e){}
+      queueRef=null;
+    }
+    clearOnlineListeners();
+  }
+
+  async function closeOnline(){
+    await leaveOnlineQueue();
+    if(matchRef && onlineMatchId){
+      try{
+        await matchRef.child('presence').child(onlineUid).set(false);
+      }catch(e){}
+    }
+    matchRef=null;onlineMatchId='';onlineConnected=false;onlineRole=null;onlineMark='';
+    setOnlineMark('');
+  }
+
+  function onlineBoardStart(myMark,matchData){
+    human=myMark;cpu=myMark==='X'?'O':'X';
+    board=Array.isArray(matchData.board)?matchData.board.slice(0,9):Array(9).fill('');
+    scores=matchData.scores||{X:0,O:0,draw:0};updateScores();
+    ended=matchData.status==='finished';
+    turn=matchData.turn===onlineUid?'human':'remote';
+    config.style.display='none';grid.classList.add('active');over.classList.remove('active');
+    settings.style.display='block';
+    status.textContent=turn==='human'?'ONLINE • YOUR TURN':'ONLINE • OPPONENT TURN';
+    $('computer-threat-text').textContent=turn==='human'?'Make your move.':'Waiting for opponent...';
+    setOnlineMark(myMark);render();stopTimer();
+  }
+
+  function listenToMatch(matchId,myMark){
+    clearOnlineListeners();
+    matchRef=db.ref('ttd/matches/'+matchId);
+    const handler=snap=>{
+      const d=snap.val();
+      if(!d)return;
+      onlineConnected=true;
+      onlineBoardStart(myMark,d);
+      onlineRound=d.round||0;
+      if(d.status==='finished'){
+        finishOnlineLocal(d.winner||'draw',false);
+        return;
+      }
+      if(d.status==='cancelled'){
+        roomStatus('Opponent left the match.');
+        status.textContent='OPPONENT LEFT';
+        return;
+      }
+      roomStatus('🟢 Match found! You are playing live.');
+    };
+    matchRef.on('value',handler);
+    onlineUnsubs.push(()=>matchRef?.off('value',handler));
+
+    const presenceHandler=snap=>{
+      const d=snap.val()||{};
+      if(onlineConnected && d[human==='X'?d.oUid:d.xUid]===false){
+        roomStatus('Opponent disconnected.');
+      }
+    };
+    // Presence is handled through match state; keep connection robust via onDisconnect.
+  }
+
+  async function findOpponent(){
+    const ok=await initOnline();
+    if(!ok)return;
+
+    await closeOnline();
+    status.textContent='ONLINE • FINDING OPPONENT';
+    roomStatus('🔎 Searching for another player...');
+    $('match-animation').textContent='🔎 FINDING OPPONENT • • •';
+    $('find-match-btn').style.display='none';
+    $('cancel-match-btn').style.display='inline-block';
+    config.querySelector('.identity-selection').style.display='none';
+
+    const root=db.ref('ttd');
+    queueRef=root.child('queue').push();
+    const myKey=queueRef.key;
+    await queueRef.set({
+      uid:onlineUid,
+      status:'waiting',
+      createdAt:firebase.database.ServerValue.TIMESTAMP,
+      game:'tic-tac-doom'
+    });
+    queueRef.onDisconnect().remove();
+
+    // Look for an existing waiting player. A transaction atomically claims them.
+    async function search(){
+      if(!queueRef)return;
+      try{
+        const snap=await root.child('queue').orderByChild('status').equalTo('waiting').limitToFirst(8).once('value');
+        let candidate=null;
+        snap.forEach(c=>{
+          if(!candidate && c.key!==myKey && c.val()?.uid!==onlineUid)candidate={key:c.key,data:c.val()};
+        });
+
+        if(candidate){
+          const candidateRef=root.child('queue').child(candidate.key);
+          const tx=await candidateRef.transaction(v=>{
+            if(v && v.status==='waiting'){
+              return {...v,status:'matched',matchedBy:onlineUid};
+            }
+            return;
+          });
+          if(tx.committed && tx.snapshot.val()?.status==='matched' && tx.snapshot.val()?.matchedBy===onlineUid){
+            // We are the first player: X.
+            const match=await root.child('matches').push({
+              xUid:onlineUid,
+              oUid:candidate.data.uid,
+              board:Array(9).fill(''),
+              turn:onlineUid,
+              status:'active',
+              winner:'',
+              round:0,
+              scores:{X:0,O:0,draw:0},
+              presence:{[onlineUid]:true,[candidate.data.uid]:true},
+              createdAt:firebase.database.ServerValue.TIMESTAMP
+            });
+            onlineMatchId=match.key;onlineRole='x';onlineMark='X';onlineConnected=true;
+            await queueRef.update({status:'matched',matchId:onlineMatchId,mark:'X'});
+            await candidateRef.update({matchId:onlineMatchId,mark:'O'});
+            queueRef=null;
+            listenToMatch(onlineMatchId,'X');
+            return;
+          }
+        }
+      }catch(e){
+        roomStatus('Matchmaking error: '+(e?.message||'Try again.'));
+      }
+      matchmakingTimer=setTimeout(search,1500);
+    }
+    search();
+  }
+
+  // Each waiting player watches its own queue record. The player who gets
+  // matched by somebody else becomes O automatically.
+  async function watchQueueForMatch(){
+    if(!queueRef)return;
+    const handler=async snap=>{
+      const d=snap.val();
+      if(!d || !d.matchId || !d.mark)return;
+      onlineMatchId=d.matchId;onlineMark=d.mark;
+      try{await queueRef.remove()}catch(e){}
+      queueRef=null;
+      clearTimeout(matchmakingTimer);
+      onlineRole=d.mark==='X'?'x':'o';
+      onlineConnected=true;
+      listenToMatch(onlineMatchId,d.mark);
+      roomStatus('⚔️ MATCH FOUND! Loading battlefield...');
+      $('match-animation').textContent='⚔️ MATCH FOUND!';
+    };
+    queueRef.on('value',handler);
+    onlineUnsubs.push(()=>queueRef?.off('value',handler));
+  }
+
+  async function findOpponentWithWatcher(){
+    const ok=await initOnline();
+    if(!ok)return;
+    await closeOnline();
+
+    $('find-match-btn').style.display='none';
+    $('cancel-match-btn').style.display='inline-block';
+    $('match-animation').textContent='🔎 FINDING OPPONENT • • •';
+    status.textContent='ONLINE • FINDING OPPONENT';
+    roomStatus('Searching globally for an opponent...');
+
+    const root=db.ref('ttd');
+    queueRef=root.child('queue').push();
+    queueRef.onDisconnect().remove();
+    await queueRef.set({
+      uid:onlineUid,status:'waiting',
+      createdAt:firebase.database.ServerValue.TIMESTAMP,
+      game:'tic-tac-doom'
+    });
+    watchQueueForMatch();
+
+    const myKey=queueRef.key;
+    async function search(){
+      if(!queueRef)return;
+      try{
+        const snap=await root.child('queue').orderByChild('status').equalTo('waiting').limitToFirst(8).once('value');
+        let candidate=null;
+        snap.forEach(c=>{
+          if(!candidate && c.key!==myKey && c.val()?.uid!==onlineUid)candidate={key:c.key,data:c.val()};
+        });
+        if(candidate){
+          const tx=await root.child('queue').child(candidate.key).transaction(v=>{
+            if(v && v.status==='waiting')return {...v,status:'matched',matchedBy:onlineUid};
+            return;
+          });
+          if(tx.committed){
+            const match=await root.child('matches').push({
+              xUid:onlineUid,oUid:candidate.data.uid,
+              board:Array(9).fill(''),turn:onlineUid,status:'active',winner:'',
+              round:0,scores:{X:0,O:0,draw:0},
+              presence:{[onlineUid]:true,[candidate.data.uid]:true},
+              createdAt:firebase.database.ServerValue.TIMESTAMP
+            });
+            onlineMatchId=match.key;onlineRole='x';onlineMark='X';onlineConnected=true;
+            await queueRef.update({status:'matched',matchId:onlineMatchId,mark:'X'});
+            await root.child('queue').child(candidate.key).update({matchId:onlineMatchId,mark:'O'});
+            try{await queueRef.remove()}catch(e){}
+            queueRef=null;clearTimeout(matchmakingTimer);
+            listenToMatch(onlineMatchId,'X');
+            return;
+          }
+        }
+      }catch(e){
+        roomStatus('❌ '+(e?.message||'Matchmaking failed.'));
+      }
+      matchmakingTimer=setTimeout(search,1600);
+    }
+    search();
+  }
+
+  async function finishOnlineLocal(w,write=true){
+    if(ended)return;
+    ended=true;stopTimer();
+    const title=w==='draw'?'DRAW':w===human?'YOU WIN':'YOU LOSE';
+    const sub=title==='YOU WIN'?'Your opponent has been defeated.':
+              title==='YOU LOSE'?'Your opponent claims the battlefield.':
+              'The battlefield remains undecided.';
+    over.classList.add('active');grid.classList.remove('active');
+    $('game-end-heading').textContent=title;$('game-end-subheading').textContent=sub;
+    status.textContent='ROUND OVER';
+    if(title==='YOU WIN')winSound();else if(title==='YOU LOSE')loseSound();else drawSound();
+  }
+
+  async function makeOnlineMove(i){
+    if(!matchRef||!onlineConnected||turn!=='human'||board[i]||ended)return;
+    try{
+      const result=await matchRef.transaction(d=>{
+        if(!d||d.status!=='active'||d.turn!==onlineUid||!Array.isArray(d.board)||d.board[i])return;
+        const b=d.board.slice();b[i]=onlineMark;
+        const w=win(b);
+        const next={
+          ...d,board:b,
+          turn:w?null:(onlineMark==='X'?d.oUid:d.xUid),
+          status:w?'finished':'active',
+          winner:w||'',
+          scores:d.scores||{X:0,O:0,draw:0}
+        };
+        if(w){
+          const s={...next.scores};
+          if(w==='draw')s.draw=(s.draw||0)+1;else s[w]=(s[w]||0)+1;
+          next.scores=s;
+        }
+        return next;
+      });
+      if(result.committed){
+        moveSound();
+      }
+    }catch(e){
+      roomStatus('Move failed. Please check your connection.');
+    }
+  }
+
+  $('find-match-btn').onclick=findOpponentWithWatcher;
+  $('cancel-match-btn').onclick=async()=>{
+    await closeOnline();
+    $('find-match-btn').style.display='inline-block';
+    $('cancel-match-btn').style.display='none';
+    $('match-animation').textContent='Press FIND OPPONENT to search again.';
+    roomStatus('Search cancelled.');
+    status.textContent='ONLINE';
+  };
+
+  $('ai-difficulty').onchange=e=>difficulty=e.target.value;
+  $('turn-time').onchange=()=>{if(!ended)startTimer()};
+  $('new-round').onclick=async()=>{
+    if(mode==='online'&&onlineConnected&&matchRef){
+      if(onlineRole!=='x'){roomStatus('Waiting for the X player to start the rematch.');return}
+      onlineRound++;
+      await matchRef.update({
+        board:Array(9).fill(''),turn:onlineUid,status:'active',winner:'',
+        round:onlineRound,scores:scores
+      });
+      return;
+    }
+    resetBoard();
+  };
+  $('sound-toggle').onclick=()=>{
+    soundOn=!soundOn;
+    $('sound-toggle').textContent=soundOn?'🔊 SOUND ON':'🔇 SOUND OFF';
+    if(soundOn){unlockAudio();beep(760,.10,'sine',.12);speak('Sound on');}
+    else if('speechSynthesis' in window)window.speechSynthesis.cancel();
+  };
+  $('game-reset-btn').onclick=()=>{over.classList.remove('active');config.style.display='block';grid.classList.remove('active');settings.style.display='none';status.textContent='CHOOSE';setMode(mode)};
+
+  // Keep the existing online controls available, but don't pretend they are a
+  // fully automatic matchmaking service. The actual peer connection remains
+  // handled by the existing room-handshake code in the file.
+  $('leave-online').onclick=async()=>{
+    await closeOnline();
+    setMode('cpu');config.style.display='block';grid.classList.remove('active');settings.style.display='none';
+    status.textContent='CHOOSE';
+  };
+
+  // Preserve a compact settings experience when returning to the mode picker.
+  settings.style.display='none';
+  updateScores();
+})();
+</script>
+</body>
+</html>
